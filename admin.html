@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Ace Admin Panel</title>
+  <style>
+    :root{--bg:#06110e;--panel:#0d211b;--panel2:#133027;--gold:#f2c96b;--gold2:#b58424;--text:#f6f8f7;--muted:#9fb4ad;--ok:#22c55e;--bad:#ef4444}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    body{margin:0;background:radial-gradient(circle at top,#174233,var(--bg) 68%);color:var(--text);min-height:100vh}
+    header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;background:rgba(6,17,14,.92);border-bottom:1px solid rgba(242,201,107,.25)}
+    .brand{font-weight:800;font-size:1.15rem;color:var(--gold)}
+    .wrap{max-width:1060px;margin:20px auto;padding:0 14px 40px}
+    .card{background:var(--panel);border:1px solid rgba(242,201,107,.22);border-radius:16px;padding:16px;margin-bottom:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:var(--panel2);color:var(--text);border:1px solid rgba(242,201,107,.25)}
+    button.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#141004;border:0}
+    button.ok{background:var(--ok);color:#05200e}
+    button.bad{background:var(--bad);color:#fff}
+    input{background:#081713;color:var(--text);border:1px solid rgba(242,201,107,.3);border-radius:10px;padding:9px 12px;outline:none}
+    table{width:100%;border-collapse:collapse;font-size:.9rem}
+    th,td{padding:9px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+    .muted{color:var(--muted);font-size:.88rem}
+    .hide{display:none}
+    .toast{position:fixed;bottom:18px;right:18px;background:#102920;border:1px solid var(--gold);padding:12px 16px;border-radius:12px;z-index:99}
+    a.game-link{color:var(--gold);text-decoration:none;font-weight:700;padding:6px 10px;border:1px solid rgba(242,201,107,.35);border-radius:10px}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">♠ Royal Ace Admin</div>
+  <div class="row">
+    <a class="game-link" href="./index.html">Game Site</a>
+    <button id="lockBtn" class="hide" onclick="lockAdmin()">Lock</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="loginCard" class="card">
+    <h3 style="margin:0 0 10px">Admin Login</h3>
+    <div class="grid">
+      <input id="aUser" placeholder="Username" />
+      <input id="aPass" type="password" placeholder="Password" />
+      <button class="gold" onclick="unlockAdmin()">Open Admin</button>
+    </div>
+  </div>
+
+  <div id="dashCard" class="hide">
+    <div class="grid">
+      <div class="card"><div class="muted">Total Users</div><h2 id="sUsers" style="margin:4px 0">0</h2></div>
+      <div class="card"><div class="muted">Total Coins</div><h2 id="sCoins" style="margin:4px 0">0</h2></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px">WhatsApp & Invite Settings</h3>
+      <div class="grid">
+        <input id="waNum" placeholder="WhatsApp Number (digits only)" />
+        <input id="waLink" placeholder="Invite / App Link (optional)" />
+        <button class="gold" onclick="saveCfg()">Save</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px">Users & Coins Control</h3>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th>Username</th><th>Email</th><th>Coins</th><th>Password</th><th>Coins Action</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hide"></div>
+
+<script>
+const ADMIN_CREDS = { user:"NNN39SM", pass:"KASAM@3211" };
+const DB_KEY = "ral_users_v1";
+const CFG_KEY = "ral_cfg_v1";
+
+function toast(m){
+  const t = document.getElementById("toast");
+  t.textContent = m; t.classList.remove("hide");
+  clearTimeout(window._t); window._t = setTimeout(()=>t.classList.add("hide"), 2500);
+}
+function getUsers(){ return JSON.parse(localStorage.getItem(DB_KEY) || "[]"); }
+function setUsers(u){ localStorage.setItem(DB_KEY, JSON.stringify(u)); }
+function getCfg(){ return JSON.parse(localStorage.getItem(CFG_KEY) || '{"waNumber":"","inviteUrl":""}'); }
+
+function unlockAdmin(){
+  const u = document.getElementById("aUser").value.trim();
+  const p = document.getElementById("aPass").value;
+  if(u===ADMIN_CREDS.user && p===ADMIN_CREDS.pass){
+    sessionStorage.setItem("ral_admin_ok","1");
+    render(); toast("Admin unlocked");
+  } else toast("Invalid credentials");
+}
+function lockAdmin(){ sessionStorage.removeItem("ral_admin_ok"); render(); }
+function saveCfg(){
+  localStorage.setItem(CFG_KEY, JSON.stringify({
+    waNumber: document.getElementById("waNum").value.trim().replace(/\D/g,""),
+    inviteUrl: document.getElementById("waLink").value.trim()
+  }));
+  toast("Saved");
+}
+function modCoins(id, d){
+  const users = getUsers();
+  const u = users.find(x=>x.id===id); if(!u) return;
+  u.coins = Math.max(0, (u.coins||0) + d);
+  setUsers(users); render(); toast("Coins updated");
+}
+function savePw(id){
+  const users = getUsers();
+  const u = users.find(x=>x.id===id);
+  const val = document.getElementById("pw_"+id).value.trim();
+  if(!u || !val) return;
+  u.password = val; setUsers(users); toast("Password updated");
+}
+function render(){
+  const ok = sessionStorage.getItem("ral_admin_ok") === "1";
+  document.getElementById("loginCard").classList.toggle("hide", ok);
+  document.getElementById("dashCard").classList.toggle("hide", !ok);
+  document.getElementById("lockBtn").classList.toggle("hide", !ok);
+  if(!ok) return;
+  const users = getUsers();
+  const cfg = getCfg();
+  document.getElementById("waNum").value = cfg.waNumber || "";
+  document.getElementById("waLink").value = cfg.inviteUrl || "";
+  document.getElementById("sUsers").textContent = users.length;
+  document.getElementById("sCoins").textContent = users.reduce((s,x)=>s+(x.coins||0),0);
+  document.getElementById("rows").innerHTML = users.map(u=>`
+    <tr>
+      <td>${u.username}</td>
+      <td>${u.email}</td>
+      <td><b>${u.coins||0}</b></td>
+      <td><input id="pw_${u.id}" value="${u.password||""}" style="width:120px" /> <button onclick="savePw('${u.id}')">Save</button></td>
+      <td>
+        <button class="ok" onclick="modCoins('${u.id}',100)">+100</button>
+        <button class="bad" onclick="modCoins('${u.id}',-100)">-100</button>
+      </td>
+    </tr>
+  `).join("");
+}
+render();
+</script>
+</body>
+</html>
