@@ -42,33 +42,34 @@
     <span id="hdrUser" class="pill">Guest</span>
     <span id="hdrCoins" class="pill">Coins: 0</span>
     <a class="admin-link" href="./admin.html">Admin Site</a>
-    <button id="logoutBtn" class="hide" onclick="logoutUser()">Logout</button>
+    <button id="logoutBtn" class="hide" type="button" onclick="logoutUser()">Logout</button>
   </div>
 </header>
 
 <div class="wrap">
   <div id="authCard" class="card">
     <div class="row" style="margin-bottom:12px">
-      <button id="tabLogin" class="gold" onclick="setAuth('login')">Login</button>
-      <button id="tabReg" onclick="setAuth('register')">Register (0 Coins)</button>
+      <button id="tabLogin" class="gold" type="button" onclick="setAuth('login')">Login</button>
+      <button id="tabReg" type="button" onclick="setAuth('register')">Register (0 Coins)</button>
     </div>
 
     <div id="loginBox" class="grid">
-      <input id="loginId" placeholder="Username या Email ID" />
+      <input id="loginId" placeholder="Username या Mobile Number" />
       <input id="loginPass" type="password" placeholder="Password" />
-      <button class="gold" onclick="loginUser()">Login</button>
+      <button class="gold" type="button" onclick="loginUser()">Login</button>
     </div>
 
     <div id="regBox" class="grid hide">
-      <input id="regEmail" type="email" placeholder="Email ID" />
+      <input id="regPhone" type="tel" inputmode="numeric" maxlength="13" placeholder="Mobile Number (e.g. 9024399389)" />
       <input id="regUser" placeholder="Username" />
       <input id="regPass" type="password" placeholder="Password" />
-      <label class="row muted"><input id="otpToggle" type="checkbox" checked /> Free OTP Verification</label>
       <div class="row">
-        <button onclick="sendOtp()">OTP Bhejein</button>
-        <input id="otpInput" placeholder="OTP" style="width:110px" />
+        <button type="button" onclick="sendOtp()">OTP Bhejein</button>
+        <input id="otpInput" inputmode="numeric" maxlength="6" placeholder="OTP daalein" style="width:120px" />
+        <button class="ok" type="button" onclick="verifyOtp()">Verify OTP</button>
+        <span id="otpStatus" class="pill">Not Verified</span>
       </div>
-      <button class="gold" onclick="registerUser()">Create Account (0 Coins)</button>
+      <button class="gold" type="button" onclick="registerUser()">Create Account (0 Coins)</button>
     </div>
   </div>
 
@@ -79,8 +80,8 @@
         <div class="muted">Boot: 5 से 200 | Random Table Switch & Custom Room</div>
       </div>
       <div class="row">
-        <button onclick="openWa('deposit')">Deposit (WhatsApp)</button>
-        <button onclick="openWa('withdraw')">Withdraw (WhatsApp)</button>
+        <button type="button" onclick="openWa('deposit')">Deposit (WhatsApp)</button>
+        <button type="button" onclick="openWa('withdraw')">Withdraw (WhatsApp)</button>
       </div>
     </div>
 
@@ -89,18 +90,18 @@
         <h4 style="margin:0 0 8px">1. Random / Public Table</h4>
         <div class="row">
           <select id="bootSelect"></select>
-          <button class="gold" onclick="joinRandom()">Join Table</button>
+          <button class="gold" type="button" onclick="joinRandom()">Join Table</button>
         </div>
       </div>
       <div class="card" style="margin:0">
         <h4 style="margin:0 0 8px">2. Custom Friend Room</h4>
         <div class="row" style="margin-bottom:8px">
-          <button class="ok" onclick="createRoom()">Create Room</button>
-          <button onclick="shareRoom()">WhatsApp Invite</button>
+          <button class="ok" type="button" onclick="createRoom()">Create Room</button>
+          <button type="button" onclick="shareRoom()">WhatsApp Invite</button>
         </div>
         <div class="row">
           <input id="roomCode" placeholder="6-digit Code" style="width:130px" />
-          <button onclick="joinRoom()">Join</button>
+          <button type="button" onclick="joinRoom()">Join</button>
         </div>
       </div>
     </div>
@@ -114,8 +115,8 @@
         <span id="lblPot" class="pill">Pot: 0</span>
       </div>
       <div class="row">
-        <button onclick="switchTable()">Switch Table</button>
-        <button class="bad" onclick="leaveTable()">Leave</button>
+        <button type="button" onclick="switchTable()">Switch Table</button>
+        <button class="bad" type="button" onclick="leaveTable()">Leave</button>
       </div>
     </div>
     <div class="felt">
@@ -123,12 +124,12 @@
       <div id="cardsBox" class="cards"></div>
       <div id="rankBox" style="text-align:center;color:var(--gold);font-weight:800"></div>
       <div class="row" style="justify-content:center;margin-top:14px">
-        <button class="gold" onclick="dealRound()">Deal</button>
-        <button onclick="toggleSeen()">Seen / Blind</button>
-        <button class="ok" onclick="chaal(1)">Chaal</button>
-        <button onclick="chaal(2)">2x Raise</button>
-        <button onclick="showHand()">Show</button>
-        <button class="bad" onclick="packHand()">Pack</button>
+        <button class="gold" type="button" onclick="dealRound()">Deal</button>
+        <button type="button" onclick="toggleSeen()">Seen / Blind</button>
+        <button class="ok" type="button" onclick="chaal(1)">Chaal</button>
+        <button class="ok" type="button" onclick="chaal(2)">2x Raise</button>
+        <button type="button" onclick="showHand()">Show</button>
+        <button class="bad" type="button" onclick="packHand()">Pack</button>
       </div>
     </div>
   </div>
@@ -140,8 +141,8 @@
     <input id="waAmt" type="number" min="5" placeholder="Amount" style="width:100%;margin-bottom:10px" />
     <input id="waNote" placeholder="UPI / Note (optional)" style="width:100%;margin-bottom:12px" />
     <div class="row" style="justify-content:flex-end">
-      <button onclick="closeWa()">Cancel</button>
-      <button class="ok" onclick="sendWa()">WhatsApp Open</button>
+      <button type="button" onclick="closeWa()">Cancel</button>
+      <button class="ok" type="button" onclick="sendWa()">WhatsApp Open</button>
     </div>
   </div>
 </div>
@@ -149,21 +150,29 @@
 <div id="toast" class="toast hide"></div>
 
 <script>
-const LIVE_CONFIG = { provider: "local-demo", apiKey: "", projectId: "" };
+// Real SMS OTP ke liye Firebase Phone Auth / backend API yahan jodein
+const LIVE_CONFIG = { provider: "local-demo", phoneAuthEnabled: false };
 const BOOTS = [5,10,15,20,25,30,35,40,45,50,100,150,200];
-const DB_KEY = "ral_users_v1";
+const DB_KEY = "ral_users_v2";
 const CFG_KEY = "ral_cfg_v1";
-const SES_KEY = "ral_ses_v1";
+const SES_KEY = "ral_ses_v2";
 
 let state = {
   users: JSON.parse(localStorage.getItem(DB_KEY) || "[]"),
   cfg: JSON.parse(localStorage.getItem(CFG_KEY) || '{"waNumber":"","inviteUrl":""}'),
   ses: JSON.parse(localStorage.getItem(SES_KEY) || "null"),
   otp: "",
+  otpPhone: "",
+  otpVerified: false,
   waMode: "deposit",
   table: { room:"Public #1", boot:5, pot:0, seen:false, hand:[], active:false }
 };
 
+function normPhone(v){
+  let d = (v || "").replace(/\D/g, "");
+  if(d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  return d;
+}
 function save(){
   localStorage.setItem(DB_KEY, JSON.stringify(state.users));
   localStorage.setItem(CFG_KEY, JSON.stringify(state.cfg));
@@ -185,30 +194,45 @@ function setAuth(mode){
   document.getElementById("tabReg").classList.toggle("gold", mode==="register");
 }
 function sendOtp(){
+  const phone = normPhone(document.getElementById("regPhone").value);
+  if(phone.length !== 10) return toast("10-digit mobile number daalein");
   state.otp = String(Math.floor(1000 + Math.random()*9000));
-  document.getElementById("otpInput").value = state.otp;
-  toast("OTP: " + state.otp);
+  state.otpPhone = phone;
+  state.otpVerified = false;
+  document.getElementById("otpStatus").textContent = "OTP Sent";
+  document.getElementById("otpInput").value = state.otp; // demo auto-fill; live SMS mein hatayein
+  toast("Demo OTP sent to " + phone + ": " + state.otp);
+}
+function verifyOtp(){
+  const phone = normPhone(document.getElementById("regPhone").value);
+  const code = document.getElementById("otpInput").value.trim();
+  if(!state.otp || phone !== state.otpPhone) return toast("Pehle isi number par OTP bhejein");
+  if(code !== state.otp) return toast("OTP galat hai");
+  state.otpVerified = true;
+  document.getElementById("otpStatus").textContent = "Verified";
+  toast("Mobile OTP verified");
 }
 function registerUser(){
-  const email = document.getElementById("regEmail").value.trim();
+  const phone = normPhone(document.getElementById("regPhone").value);
   const username = document.getElementById("regUser").value.trim();
   const password = document.getElementById("regPass").value;
-  const otpOn = document.getElementById("otpToggle").checked;
-  const otpVal = document.getElementById("otpInput").value.trim();
-  if(!email || !username || !password) return toast("Sab fields bharein");
-  if(otpOn && (!state.otp || otpVal !== state.otp)) return toast("OTP galat hai");
-  if(state.users.some(u=>u.username.toLowerCase()===username.toLowerCase() || u.email.toLowerCase()===email.toLowerCase())){
-    return toast("Account pehle se hai");
+  if(phone.length !== 10 || !username || !password) return toast("Mobile (10 digit), Username aur Password bharein");
+  if(!state.otpVerified || phone !== state.otpPhone) return toast("Pehle mobile OTP verify karein");
+  if(state.users.some(u=>u.username.toLowerCase()===username.toLowerCase() || u.phone===phone)){
+    return toast("Username ya Mobile pehle se registered hai");
   }
-  const u = { id:String(Date.now()), email, username, password, coins:0 };
+  const u = { id:String(Date.now()), phone, username, password, verified:true, coins:0 };
   state.users.push(u);
   state.ses = { userId:u.id };
-  save(); renderHdr(); toast("Registered! Coins: 0");
+  state.otp = ""; state.otpVerified = false;
+  save(); renderHdr(); toast("Registered & Verified! Coins: 0");
 }
 function loginUser(){
-  const id = document.getElementById("loginId").value.trim().toLowerCase();
+  const raw = document.getElementById("loginId").value.trim();
+  const idLower = raw.toLowerCase();
+  const idPhone = normPhone(raw);
   const pass = document.getElementById("loginPass").value;
-  const u = state.users.find(x=>(x.username.toLowerCase()===id || x.email.toLowerCase()===id) && x.password===pass);
+  const u = state.users.find(x=>(x.username.toLowerCase()===idLower || (idPhone.length===10 && x.phone===idPhone)) && x.password===pass);
   if(!u) return toast("Invalid login");
   state.ses = { userId:u.id };
   save(); renderHdr(); toast("Welcome " + u.username);
@@ -332,7 +356,7 @@ function sendWa(){
   const amt = document.getElementById("waAmt").value;
   const note = document.getElementById("waNote").value;
   if(!num || !amt) return toast("Admin Panel mein WhatsApp number aur amount zaroori hai");
-  const txt = encodeURIComponent(`Royal Ace Lounge ${state.waMode.toUpperCase()}\nUser: ${u.username}\nEmail: ${u.email}\nAmount: ${amt}\nNote: ${note}`);
+  const txt = encodeURIComponent(`Royal Ace Lounge ${state.waMode.toUpperCase()}\nUser: ${u.username}\nMobile: ${u.phone}\nAmount: ${amt}\nNote: ${note}`);
   window.open(`https://wa.me/${num}?text=${txt}`, "_blank");
   closeWa();
 }
