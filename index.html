@@ -44,6 +44,8 @@
 </header>
 
 <div class="wrap">
+  <div id="syncBanner" class="muted" style="margin-bottom:10px">Connecting...</div>
+
   <div id="authCard" class="card">
     <div class="row" style="margin-bottom:12px">
       <button id="tabLogin" class="gold" type="button" onclick="setAuth('login')">Login</button>
@@ -147,39 +149,28 @@
 
 <div id="toast" class="toast hide"></div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyB4cs_XLVTONF9y-ockaDb5vtR7_iw7EYw",
-    authDomain: "crown-patti-club.firebaseapp.com",
-    projectId: "crown-patti-club",
-    storageBucket: "crown-patti-club.firebasestorage.app",
-    messagingSenderId: "471949843685",
-    appId: "1:471949843685:web:a37f74ab1570e1a8a8c80c",
-    measurementId: "G-1G939SSN6E"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
+<script>
   const BOOTS = [5,10,15,20,25,30,35,40,45,50,100,150,200];
   const SES_KEY = "cpc_ses_v1";
+  const LOCAL_USERS_KEY = "cpc_local_users_v1";
 
-  let state = {
-    ses: JSON.parse(localStorage.getItem(SES_KEY) || "null"),
+  window.__cpc = {
+    ready: false,
+    db: null,
+    auth: null,
+    fs: null,
+    fa: null,
+    ses: (() => { try { return JSON.parse(localStorage.getItem(SES_KEY) || "null"); } catch { return null; } })(),
     userDoc: null,
-    unsubUser: null,
-    unsubCfg: null,
     cfg: { waNumber:"", inviteUrl:"" },
     confirmationResult: null,
     otpVerified: false,
     otpPhone: "",
+    demoOtp: "",
     waMode: "deposit",
-    table: { room:"Public #1", boot:5, pot:0, seen:false, hand:[], active:false }
+    table: { room:"Public #1", boot:5, pot:0, seen:false, hand:[], active:false },
+    unsubUser: null,
+    unsubCfg: null
   };
 
   function normPhone(v){
@@ -190,108 +181,21 @@
   function toast(m){
     const t = document.getElementById("toast");
     t.textContent = m; t.classList.remove("hide");
-    clearTimeout(window._t); window._t = setTimeout(()=>t.classList.add("hide"), 2800);
+    clearTimeout(window._t); window._t = setTimeout(()=>t.classList.add("hide"), 3000);
   }
-  function saveSes(){ localStorage.setItem(SES_KEY, JSON.stringify(state.ses)); }
+  function setBanner(m){ document.getElementById("syncBanner").textContent = m; }
+  function saveSes(){ try { localStorage.setItem(SES_KEY, JSON.stringify(window.__cpc.ses)); } catch {} }
+  function getLocalUsers(){ try { return JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "[]"); } catch { return []; } }
+  function setLocalUsers(v){ try { localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(v)); } catch {} }
 
-  function watchSettings(){
-    if(state.unsubCfg) state.unsubCfg();
-    state.unsubCfg = onSnapshot(doc(db, "settings", "whatsapp"), (snap) => {
-      if(snap.exists()) state.cfg = snap.data();
-    });
-  }
-
-  function watchUser(phone){
-    if(state.unsubUser) state.unsubUser();
-    state.unsubUser = onSnapshot(doc(db, "users", phone), (snap) => {
-      if(!snap.exists()) return;
-      state.userDoc = snap.data();
-      renderHdr();
-    });
-  }
-
-  window.setAuth = function(mode){
+  function setAuth(mode){
     document.getElementById("loginBox").classList.toggle("hide", mode!=="login");
     document.getElementById("regBox").classList.toggle("hide", mode!=="register");
     document.getElementById("tabLogin").classList.toggle("gold", mode==="login");
     document.getElementById("tabReg").classList.toggle("gold", mode==="register");
-  };
-
-  function ensureRecaptcha(){
-    if(!window.recaptchaVerifier){
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", { size: "invisible" });
-    }
   }
-
-  window.sendOtp = async function(){
-    const phone = normPhone(document.getElementById("regPhone").value);
-    if(phone.length !== 10) return toast("10-digit mobile number daalein");
-    try{
-      ensureRecaptcha();
-      state.confirmationResult = await signInWithPhoneNumber(auth, "+91" + phone, window.recaptchaVerifier);
-      state.otpPhone = phone;
-      state.otpVerified = false;
-      document.getElementById("otpStatus").textContent = "OTP Sent";
-      toast("OTP bhej diya gaya hai (+91" + phone + ")");
-    } catch(e){
-      toast("OTP Error: " + (e.message || e));
-    }
-  };
-
-  window.verifyOtp = async function(){
-    const code = document.getElementById("otpInput").value.trim();
-    if(!state.confirmationResult || !code) return toast("Pehle OTP bhejein aur 6-digit code daalein");
-    try{
-      await state.confirmationResult.confirm(code);
-      state.otpVerified = true;
-      document.getElementById("otpStatus").textContent = "Verified";
-      toast("Mobile OTP verified");
-    } catch(e){
-      toast("Galat OTP");
-    }
-  };
-
-  window.registerUser = async function(){
-    const phone = normPhone(document.getElementById("regPhone").value);
-    const username = document.getElementById("regUser").value.trim();
-    const password = document.getElementById("regPass").value;
-    if(phone.length !== 10 || !username || !password) return toast("Mobile, Username aur Password bharein");
-    if(!state.otpVerified || phone !== state.otpPhone) return toast("Pehle mobile OTP verify karein");
-
-    const ref = doc(db, "users", phone);
-    const existing = await getDoc(ref);
-    if(existing.exists()) return toast("Ye mobile number pehle se registered hai");
-
-    const userObj = { phone, username, password, verified:true, coins:0, createdAt:serverTimestamp() };
-    await setDoc(ref, userObj);
-    state.ses = { phone };
-    saveSes();
-    watchUser(phone);
-    toast("Account bana! Coins: 0");
-  };
-
-  window.loginUser = async function(){
-    const phone = normPhone(document.getElementById("loginPhone").value);
-    const password = document.getElementById("loginPass").value;
-    if(phone.length !== 10 || !password) return toast("Mobile aur Password daalein");
-    const snap = await getDoc(doc(db, "users", phone));
-    if(!snap.exists() || snap.data().password !== password) return toast("Invalid Mobile ya Password");
-    state.ses = { phone };
-    saveSes();
-    watchUser(phone);
-    toast("Welcome " + snap.data().username);
-  };
-
-  window.logoutUser = async function(){
-    state.ses = null; state.userDoc = null;
-    saveSes();
-    if(state.unsubUser) state.unsubUser();
-    try{ await signOut(auth); }catch(e){}
-    renderHdr();
-  };
-
   function renderHdr(){
-    const u = state.userDoc;
+    const u = window.__cpc.userDoc;
     document.getElementById("hdrUser").textContent = u ? u.username : "Guest";
     document.getElementById("hdrCoins").textContent = "Coins: " + (u ? (u.coins || 0) : 0);
     document.getElementById("logoutBtn").classList.toggle("hide", !u);
@@ -300,59 +204,52 @@
     if(!u) document.getElementById("tableCard").classList.add("hide");
   }
 
-  async function addCoins(delta){
-    const u = state.userDoc;
-    if(!u) return;
-    const next = Math.max(0, (u.coins || 0) + delta);
-    await updateDoc(doc(db, "users", u.phone), { coins: next });
+  async function sendOtp(){
+    const phone = normPhone(document.getElementById("regPhone").value);
+    if(phone.length !== 10) return toast("10-digit mobile number daalein");
+    const c = window.__cpc;
+    if(c.ready && c.auth && c.fa){
+      try{
+        if(!window.recaptchaVerifier){
+          window.recaptchaVerifier = new c.fa.RecaptchaVerifier(c.auth, "recaptcha-container", { size: "invisible" });
+        }
+        c.confirmationResult = await c.fa.signInWithPhoneNumber(c.auth, "+91" + phone, window.recaptchaVerifier);
+        c.otpPhone = phone; c.otpVerified = false;
+        document.getElementById("otpStatus").textContent = "OTP Sent";
+        return toast("OTP bhej diya gaya hai (+91" + phone + ")");
+      } catch(e){
+        toast("Firebase SMS limit/error, fallback OTP mode: " + (e.code || e.message));
+      }
+    }
+    c.demoOtp = String(Math.floor(100000 + Math.random()*900000));
+    c.otpPhone = phone; c.otpVerified = false;
+    document.getElementById("otpInput").value = c.demoOtp;
+    document.getElementById("otpStatus").textContent = "Demo OTP";
+    toast("Demo OTP: " + c.demoOtp);
   }
 
-  window.joinRandom = function(){
-    state.table.boot = Number(document.getElementById("bootSelect").value);
-    state.table.room = "Public #" + Math.floor(10 + Math.random()*89);
-    state.table.pot = 0; state.table.active = false;
-    showTable();
-  };
-  window.switchTable = function(){
-    const i = (BOOTS.indexOf(state.table.boot) + 1) % BOOTS.length;
-    state.table.boot = BOOTS[i];
-    state.table.room = "Public #" + Math.floor(10 + Math.random()*89);
-    state.table.pot = 0; state.table.active = false;
-    showTable(); toast("Table switched");
-  };
-  window.createRoom = async function(){
-    const code = String(Math.floor(100000 + Math.random()*900000));
-    const boot = Number(document.getElementById("bootSelect").value);
-    await setDoc(doc(db, "rooms", code), { code, boot, host: state.userDoc?.phone || "", createdAt: serverTimestamp() });
-    state.table.boot = boot; state.table.room = "Room-" + code; state.table.pot = 0; state.table.active = false;
-    showTable(); toast("Room Code: " + code);
-  };
-  window.joinRoom = async function(){
-    const code = document.getElementById("roomCode").value.trim();
-    if(!code) return toast("6-digit code daalein");
-    const snap = await getDoc(doc(db, "rooms", code));
-    if(!snap.exists()) return toast("Room nahi mila");
-    state.table.boot = snap.data().boot || 5; state.table.room = "Room-" + code; state.table.pot = 0; state.table.active = false;
-    showTable();
-  };
-  function showTable(){
-    document.getElementById("lobbyCard").classList.add("hide");
-    document.getElementById("tableCard").classList.remove("hide");
-    document.getElementById("lblRoom").textContent = state.table.room;
-    document.getElementById("lblBoot").textContent = "Boot: " + state.table.boot;
-    document.getElementById("lblPot").textContent = "Pot: " + state.table.pot;
-    renderHand();
+  async function verifyOtp(){
+    const code = document.getElementById("otpInput").value.trim();
+    const c = window.__cpc;
+    if(c.confirmationResult && c.fa){
+      try{
+        await c.confirmationResult.confirm(code);
+        c.otpVerified = true;
+        document.getElementById("otpStatus").textContent = "Verified";
+        return toast("Mobile OTP verified");
+      } catch(e){
+        return toast("Galat OTP");
+      }
+    }
+    if(c.demoOtp && code === c.demoOtp){
+      c.otpVerified = true;
+      document.getElementById("otpStatus").textContent = "Verified";
+      return toast("OTP verified");
+    }
+    toast("Pehle OTP bhejein aur 6-digit code daalein");
   }
-  window.leaveTable = function(){
-    document.getElementById("tableCard").classList.add("hide");
-    document.getElementById("lobbyCard").classList.remove("hide");
-  };
 
-  function draw3(){
-    const suits = ["♠","♥","♦","♣"], ranks = [2,3,4,5,6,7,8,9,10,11,12,13,14], deck = [];
-    for(const s of suits) for(const r of ranks) deck.push({r,s});
-    for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
-    return deck.slice(0,3);
-  }
-  function rName(r){return r===14?"A":r
-                    
+  async function registerUser(){
+    const phone = normPhone(document.getElementById("regPhone").value);
+    const username = document.getElementById("regUser").value.trim();
+    const password = document
