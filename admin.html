@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Royal Ace Admin Panel</title>
+  <title>Crown Patti Admin Panel</title>
   <style>
     :root{--bg:#06110e;--panel:#0d211b;--panel2:#133027;--gold:#f2c96b;--gold2:#b58424;--text:#f6f8f7;--muted:#9fb4ad;--ok:#22c55e;--bad:#ef4444}
     *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -29,7 +29,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">♠ Royal Ace Admin</div>
+  <div class="brand">♠ Crown Patti Admin</div>
   <div class="row">
     <a class="game-link" href="./index.html">Game Site</a>
     <button id="lockBtn" class="hide" type="button" onclick="lockAdmin()">Lock</button>
@@ -54,16 +54,16 @@
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 10px">WhatsApp & Invite Settings</h3>
+      <h3 style="margin:0 0 10px">WhatsApp & Invite Settings (Live)</h3>
       <div class="grid">
-        <input id="waNum" placeholder="WhatsApp Number (digits only)" />
+        <input id="waNum" placeholder="WhatsApp Number (e.g. 919024399389)" />
         <input id="waLink" placeholder="Invite / App Link (optional)" />
         <button class="gold" type="button" onclick="saveCfg()">Save</button>
       </div>
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 10px">Users & Coins Control</h3>
+      <h3 style="margin:0 0 10px">Users & Coins Control (Firestore Live)</h3>
       <div style="overflow:auto">
         <table>
           <thead><tr><th>Username</th><th>Mobile</th><th>OTP</th><th>Coins</th><th>Password</th><th>Coins Action</th></tr></thead>
@@ -76,97 +76,113 @@
 
 <div id="toast" class="toast hide"></div>
 
-<script>
-const ADMIN_CREDS = { user:"NNN39SM", pass:"KASAM@3211" };
-const DB_KEY = "ral_users_v2";
-const CFG_KEY = "ral_cfg_v1";
-let toastTimer = null;
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-function toast(m){
-  const t = document.getElementById("toast");
-  t.textContent = m; t.classList.remove("hide");
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.add("hide"), 2500);
-}
-function getUsers(){
-  try { return JSON.parse(localStorage.getItem(DB_KEY) || "[]"); } catch(e){ return []; }
-}
-function setUsers(u){
-  try { localStorage.setItem(DB_KEY, JSON.stringify(u)); } catch(e){}
-}
-function getCfg(){
-  try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{"waNumber":"","inviteUrl":""}'); }
-  catch(e){ return {waNumber:"",inviteUrl:""}; }
-}
-function isAdminUnlocked(){
-  try { return sessionStorage.getItem("ral_admin_ok") === "1"; }
-  catch(e){ return window.__ralAdminOk === true; }
-}
-function setAdminUnlocked(val){
-  window.__ralAdminOk = val;
-  try {
-    if(val) sessionStorage.setItem("ral_admin_ok","1");
-    else sessionStorage.removeItem("ral_admin_ok");
-  } catch(e){}
-}
-function unlockAdmin(){
-  const u = document.getElementById("aUser").value.trim();
-  const p = document.getElementById("aPass").value.trim();
-  const msg = document.getElementById("loginMsg");
-  if(u === ADMIN_CREDS.user && p === ADMIN_CREDS.pass){
-    setAdminUnlocked(true); msg.textContent = ""; render(); toast("Admin unlocked");
-  } else {
-    msg.textContent = "Galat Username ya Password."; toast("Invalid credentials");
-  }
-}
-function lockAdmin(){ setAdminUnlocked(false); render(); }
-function saveCfg(){
-  const cfg = {
-    waNumber: document.getElementById("waNum").value.trim().replace(/\D/g,""),
-    inviteUrl: document.getElementById("waLink").value.trim()
+  const firebaseConfig = {
+    apiKey: "AIzaSyB4cs_XLVTONF9y-ockaDb5vtR7_iw7EYw",
+    authDomain: "crown-patti-club.firebaseapp.com",
+    projectId: "crown-patti-club",
+    storageBucket: "crown-patti-club.firebasestorage.app",
+    messagingSenderId: "471949843685",
+    appId: "1:471949843685:web:a37f74ab1570e1a8a8c80c",
+    measurementId: "G-1G939SSN6E"
   };
-  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e){}
-  toast("Saved");
-}
-function modCoins(id, d){
-  const users = getUsers();
-  const u = users.find(x=>x.id===id); if(!u) return;
-  u.coins = Math.max(0, (u.coins||0) + d);
-  setUsers(users); render(); toast("Coins updated");
-}
-function savePw(id){
-  const users = getUsers();
-  const u = users.find(x=>x.id===id);
-  const val = document.getElementById("pw_"+id).value.trim();
-  if(!u || !val) return;
-  u.password = val; setUsers(users); toast("Password updated");
-}
-function render(){
-  const ok = isAdminUnlocked();
-  document.getElementById("loginCard").classList.toggle("hide", ok);
-  document.getElementById("dashCard").classList.toggle("hide", !ok);
-  document.getElementById("lockBtn").classList.toggle("hide", !ok);
-  if(!ok) return;
-  const users = getUsers();
-  const cfg = getCfg();
-  document.getElementById("waNum").value = cfg.waNumber || "";
-  document.getElementById("waLink").value = cfg.inviteUrl || "";
-  document.getElementById("sUsers").textContent = users.length;
-  document.getElementById("sCoins").textContent = users.reduce((s,x)=>s+(x.coins||0),0);
-  document.getElementById("rows").innerHTML = users.length ? users.map(u=>`
-    <tr>
-      <td>${u.username}</td>
-      <td>${u.phone || "-"}</td>
-      <td>${u.verified ? "Verified" : "Unverified"}</td>
-      <td><b>${u.coins||0}</b></td>
-      <td><input id="pw_${u.id}" value="${u.password||""}" style="width:120px" /> <button type="button" onclick="savePw('${u.id}')">Save</button></td>
-      <td>
-        <button class="ok" type="button" onclick="modCoins('${u.id}',100)">+100</button>
-        <button class="bad" type="button" onclick="modCoins('${u.id}',-100)">-100</button>
-      </td>
-    </tr>
-  `).join("") : `<tr><td colspan="6" class="muted">Abhi koi user register nahi hua.</td></tr>`;
-}
-render();
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const ADMIN_CREDS = { user:"NNN39SM", pass:"KASAM@3211" };
+  let unlocked = false;
+  let usersList = [];
+  let unsubUsers = null;
+  let unsubCfg = null;
+
+  function toast(m){
+    const t = document.getElementById("toast");
+    t.textContent = m; t.classList.remove("hide");
+    clearTimeout(window._tt); window._tt = setTimeout(()=>t.classList.add("hide"), 2500);
+  }
+
+  function startListeners(){
+    if(unsubCfg) unsubCfg();
+    unsubCfg = onSnapshot(doc(db, "settings", "whatsapp"), (snap) => {
+      if(!snap.exists()) return;
+      const d = snap.data();
+      document.getElementById("waNum").value = d.waNumber || "";
+      document.getElementById("waLink").value = d.inviteUrl || "";
+    });
+    if(unsubUsers) unsubUsers();
+    unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
+      usersList = snap.docs.map(x=>({ id:x.id, ...x.data() }));
+      renderRows();
+    });
+  }
+
+  function renderRows(){
+    document.getElementById("sUsers").textContent = usersList.length;
+    document.getElementById("sCoins").textContent = usersList.reduce((s,x)=>s+(x.coins||0),0);
+    document.getElementById("rows").innerHTML = usersList.length ? usersList.map(u=>`
+      <tr>
+        <td>${u.username || ""}</td>
+        <td>${u.phone || u.id}</td>
+        <td>${u.verified ? "Verified" : "Unverified"}</td>
+        <td><b>${u.coins || 0}</b></td>
+        <td><input id="pw_${u.id}" value="${u.password || ""}" style="width:120px" /> <button type="button" onclick="savePw('${u.id}')">Save</button></td>
+        <td>
+          <button class="ok" type="button" onclick="modCoins('${u.id}',100)">+100</button>
+          <button class="bad" type="button" onclick="modCoins('${u.id}',-100)">-100</button>
+        </td>
+      </tr>
+    `).join("") : `<tr><td colspan="6" class="muted">Abhi koi user register nahi hua.</td></tr>`;
+  }
+
+  window.unlockAdmin = function(){
+    const u = document.getElementById("aUser").value.trim();
+    const p = document.getElementById("aPass").value.trim();
+    if(u === ADMIN_CREDS.user && p === ADMIN_CREDS.pass){
+      unlocked = true;
+      document.getElementById("loginCard").classList.add("hide");
+      document.getElementById("dashCard").classList.remove("hide");
+      document.getElementById("lockBtn").classList.remove("hide");
+      document.getElementById("loginMsg").textContent = "";
+      startListeners();
+      toast("Admin unlocked");
+    } else {
+      document.getElementById("loginMsg").textContent = "Galat Username ya Password";
+    }
+  };
+
+  window.lockAdmin = function(){
+    unlocked = false;
+    if(unsubUsers) unsubUsers();
+    if(unsubCfg) unsubCfg();
+    document.getElementById("loginCard").classList.remove("hide");
+    document.getElementById("dashCard").classList.add("hide");
+    document.getElementById("lockBtn").classList.add("hide");
+  };
+
+  window.saveCfg = async function(){
+    const waNumber = document.getElementById("waNum").value.trim().replace(/\D/g,"");
+    const inviteUrl = document.getElementById("waLink").value.trim();
+    await setDoc(doc(db, "settings", "whatsapp"), { waNumber, inviteUrl }, { merge: true });
+    toast("WhatsApp settings saved");
+  };
+
+  window.modCoins = async function(id, delta){
+    const u = usersList.find(x=>x.id===id); if(!u) return;
+    const next = Math.max(0, (u.coins || 0) + delta);
+    await updateDoc(doc(db, "users", id), { coins: next });
+    toast("Coins updated");
+  };
+
+  window.savePw = async function(id){
+    const val = document.getElementById("pw_"+id).value.trim();
+    if(!val) return;
+    await updateDoc(doc(db, "users", id), { password: val });
+    toast("Password updated");
+  };
 </script>
 </body>
 </html>
