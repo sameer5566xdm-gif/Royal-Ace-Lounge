@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Ace Lounge — Teen Patti</title>
+  <style>
+    :root{
+      --bg:#06110e;--panel:#0d211b;--panel2:#133027;--gold:#f2c96b;--gold2:#b58424;
+      --text:#f6f8f7;--muted:#9fb4ad;--ok:#22c55e;--bad:#ef4444
+    }
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    body{margin:0;background:radial-gradient(circle at top,#174233,var(--bg) 68%);color:var(--text);min-height:100vh}
+    header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;background:rgba(6,17,14,.92);border-bottom:1px solid rgba(242,201,107,.25);position:sticky;top:0;z-index:20}
+    .brand{font-weight:800;font-size:1.15rem;color:var(--gold)}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:var(--panel2);color:var(--text);border:1px solid rgba(242,201,107,.25)}
+    button.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#141004;border:0}
+    button.ok{background:var(--ok);color:#05200e}
+    button.bad{background:var(--bad);color:#fff}
+    input,select{background:#081713;color:var(--text);border:1px solid rgba(242,201,107,.3);border-radius:10px;padding:9px 12px;outline:none}
+    .wrap{max-width:1100px;margin:18px auto;padding:0 14px 40px}
+    .card{background:var(--panel);border:1px solid rgba(242,201,107,.22);border-radius:16px;padding:16px;margin-bottom:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(242,201,107,.14);color:var(--gold);font-size:.82rem;font-weight:700}
+    .felt{background:radial-gradient(circle,#196146,#0a291d 75%);border:4px solid var(--gold2);border-radius:28px;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,.45)}
+    .cards{display:flex;gap:8px;justify-content:center;margin:12px 0}
+    .card3{width:64px;height:90px;border-radius:10px;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:space-between;padding:6px;font-weight:800;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+    .card3.red{color:#c81e1e}
+    .muted{color:var(--muted);font-size:.88rem}
+    .hide{display:none}
+    .toast{position:fixed;bottom:18px;right:18px;background:#102920;border:1px solid var(--gold);padding:12px 16px;border-radius:12px;z-index:99;max-width:340px}
+    a.admin-link{color:var(--gold);text-decoration:none;font-weight:700;padding:6px 10px;border:1px solid rgba(242,201,107,.35);border-radius:10px}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">♠ Royal Ace Lounge</div>
+  <div class="row">
+    <span id="hdrUser" class="pill">Guest</span>
+    <span id="hdrCoins" class="pill">Coins: 0</span>
+    <a class="admin-link" href="./admin.html">Admin Site</a>
+    <button id="logoutBtn" class="hide" onclick="logoutUser()">Logout</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="authCard" class="card">
+    <div class="row" style="margin-bottom:12px">
+      <button id="tabLogin" class="gold" onclick="setAuth('login')">Login</button>
+      <button id="tabReg" onclick="setAuth('register')">Register (0 Coins)</button>
+    </div>
+
+    <div id="loginBox" class="grid">
+      <input id="loginId" placeholder="Username या Email ID" />
+      <input id="loginPass" type="password" placeholder="Password" />
+      <button class="gold" onclick="loginUser()">Login</button>
+    </div>
+
+    <div id="regBox" class="grid hide">
+      <input id="regEmail" type="email" placeholder="Email ID" />
+      <input id="regUser" placeholder="Username" />
+      <input id="regPass" type="password" placeholder="Password" />
+      <label class="row muted"><input id="otpToggle" type="checkbox" checked /> Free OTP Verification</label>
+      <div class="row">
+        <button onclick="sendOtp()">OTP Bhejein</button>
+        <input id="otpInput" placeholder="OTP" style="width:110px" />
+      </div>
+      <button class="gold" onclick="registerUser()">Create Account (0 Coins)</button>
+    </div>
+  </div>
+
+  <div id="lobbyCard" class="card hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div>
+        <h3 style="margin:0">Lobby</h3>
+        <div class="muted">Boot: 5 से 200 | Random Table Switch & Custom Room</div>
+      </div>
+      <div class="row">
+        <button onclick="openWa('deposit')">Deposit (WhatsApp)</button>
+        <button onclick="openWa('withdraw')">Withdraw (WhatsApp)</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card" style="margin:0">
+        <h4 style="margin:0 0 8px">1. Random / Public Table</h4>
+        <div class="row">
+          <select id="bootSelect"></select>
+          <button class="gold" onclick="joinRandom()">Join Table</button>
+        </div>
+      </div>
+      <div class="card" style="margin:0">
+        <h4 style="margin:0 0 8px">2. Custom Friend Room</h4>
+        <div class="row" style="margin-bottom:8px">
+          <button class="ok" onclick="createRoom()">Create Room</button>
+          <button onclick="shareRoom()">WhatsApp Invite</button>
+        </div>
+        <div class="row">
+          <input id="roomCode" placeholder="6-digit Code" style="width:130px" />
+          <button onclick="joinRoom()">Join</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tableCard" class="card hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="row">
+        <span id="lblRoom" class="pill">Table</span>
+        <span id="lblBoot" class="pill">Boot: 5</span>
+        <span id="lblPot" class="pill">Pot: 0</span>
+      </div>
+      <div class="row">
+        <button onclick="switchTable()">Switch Table</button>
+        <button class="bad" onclick="leaveTable()">Leave</button>
+      </div>
+    </div>
+    <div class="felt">
+      <div id="status" class="muted" style="text-align:center">Deal दबाएं</div>
+      <div id="cardsBox" class="cards"></div>
+      <div id="rankBox" style="text-align:center;color:var(--gold);font-weight:800"></div>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="gold" onclick="dealRound()">Deal</button>
+        <button onclick="toggleSeen()">Seen / Blind</button>
+        <button class="ok" onclick="chaal(1)">Chaal</button>
+        <button onclick="chaal(2)">2x Raise</button>
+        <button onclick="showHand()">Show</button>
+        <button class="bad" onclick="packHand()">Pack</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="waModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px">
+  <div class="card" style="width:100%;max-width:420px;margin:0">
+    <h3 id="waTitle" style="margin:0 0 10px">WhatsApp Request</h3>
+    <input id="waAmt" type="number" min="5" placeholder="Amount" style="width:100%;margin-bottom:10px" />
+    <input id="waNote" placeholder="UPI / Note (optional)" style="width:100%;margin-bottom:12px" />
+    <div class="row" style="justify-content:flex-end">
+      <button onclick="closeWa()">Cancel</button>
+      <button class="ok" onclick="sendWa()">WhatsApp Open</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hide"></div>
+
+<script>
+// Dedicated live backend config (naya Firebase/API project yahan jodein)
+const LIVE_CONFIG = { provider: "local-demo", apiKey: "", projectId: "" };
+const BOOTS = [5,10,15,20,25,30,35,40,45,50,100,150,200];
+const DB_KEY = "ral_users_v1";
+const CFG_KEY = "ral_cfg_v1";
+const SES_KEY = "ral_ses_v1";
+
+let state = {
+  users: JSON.parse(localStorage.getItem(DB_KEY) || "[]"),
+  cfg: JSON.parse(localStorage.getItem(CFG_KEY) || '{"waNumber":"","inviteUrl":""}'),
+  ses: JSON.parse(localStorage.getItem(SES_KEY) || "null"),
+  otp: "",
+  waMode: "deposit",
+  table: { room:"Public #1", boot:5, pot:0, seen:false, hand:[], active:false }
+};
+
+function save(){
+  localStorage.setItem(DB_KEY, JSON.stringify(state.users));
+  localStorage.setItem(CFG_KEY, JSON.stringify(state.cfg));
+  localStorage.setItem(SES_KEY, JSON.stringify(state.ses));
+}
+function toast(m){
+  const t = document.getElementById("toast");
+  t.textContent = m; t.classList.remove("hide");
+  clearTimeout(window._t); window._t = setTimeout(()=>t.classList.add("hide"), 2600);
+}
+function me(){
+  if(!state.ses) return null;
+  return state.users.find(u=>u.id===state.ses.userId) || null;
+}
+function setAuth(mode){
+  document.getElementById("loginBox").classList.toggle("hide", mode!=="login");
+  document.getElementById("regBox").classList.toggle("hide", mode!=="register");
+  document.getElementById("tabLogin").classList.toggle("gold", mode==="login");
+  document.getElementById("tabReg").classList.toggle("gold", mode==="register");
+}
+function sendOtp(){
+  state.otp = String(Math.floor(1000 + Math.random()*9000));
+  document.getElementById("otpInput").value = state.otp;
+  toast("OTP: " + state.otp);
+}
+function registerUser(){
+  const email = document.getElementById("regEmail").value.trim();
+  const username = document.getElementById("regUser").value.trim();
+  const password = document.getElementById("regPass").value;
+  const otpOn = document.getElementById("otpToggle").checked;
+  const otpVal = document.getElementById("otpInput").value.trim();
+  if(!email || !username || !password) return toast("Sab fields bharein");
+  if(otpOn && (!state.otp || otpVal !== state.otp)) return toast("OTP galat hai");
+  if(state.users.some(u=>u.username.toLowerCase()===username.toLowerCase() || u.email.toLowerCase()===email.toLowerCase())){
+    return toast("Account pehle se hai");
+  }
+  const u = { id:String(Date.now()), email, username, password, coins:0 };
+  state.users.push(u);
+  state.ses = { userId:u.id };
+  save(); renderHdr(); toast("Registered! Coins: 0");
+}
+function loginUser(){
+  const id = document.getElementById("loginId").value.trim().toLowerCase();
+  const pass = document.getElementById("loginPass").value;
+  const u = state.users.find(x=>(x.username.toLowerCase()===id || x.email.toLowerCase()===id) && x.password===pass);
+  if(!u) return toast("Invalid login");
+  state.ses = { userId:u.id };
+  save(); renderHdr(); toast("Welcome " + u.username);
+}
+function logoutUser(){ state.ses = null; save(); renderHdr(); }
+function renderHdr(){
+  const u = me();
+  document.getElementById("hdrUser").textContent = u ? u.username : "Guest";
+  document.getElementById("hdrCoins").textContent = "Coins: " + (u ? u.coins : 0);
+  document.getElementById("logoutBtn").classList.toggle("hide", !u);
+  document.getElementById("authCard").classList.toggle("hide", !!u);
+  document.getElementById("lobbyCard").classList.toggle("hide", !u);
+  if(!u) document.getElementById("tableCard").classList.add("hide");
+}
+function joinRandom(){
+  state.table.boot = Number(document.getElementById("bootSelect").value);
+  state.table.room = "Public #" + Math.floor(10 + Math.random()*89);
+  state.table.pot = 0; state.table.active = false;
+  showTable();
+}
+function switchTable(){
+  const i = (BOOTS.indexOf(state.table.boot) + 1) % BOOTS.length;
+  state.table.boot = BOOTS[i];
+  state.table.room = "Public #" + Math.floor(10 + Math.random()*89);
+  state.table.pot = 0; state.table.active = false;
+  showTable(); toast("Table switched");
+}
+function createRoom(){
+  const code = String(Math.floor(100000 + Math.random()*900000));
+  state.table.boot = Number(document.getElementById("bootSelect").value);
+  state.table.room = "Room-" + code;
+  state.table.pot = 0; state.table.active = false;
+  showTable(); toast("Code: " + code);
+}
+function joinRoom(){
+  const code = document.getElementById("roomCode").value.trim();
+  if(!code) return toast("Code daalein");
+  state.table.room = "Room-" + code;
+  state.table.pot = 0; state.table.active = false;
+  showTable();
+}
+function showTable(){
+  document.getElementById("lobbyCard").classList.add("hide");
+  document.getElementById("tableCard").classList.remove("hide");
+  document.getElementById("lblRoom").textContent = state.table.room;
+  document.getElementById("lblBoot").textContent = "Boot: " + state.table.boot;
+  document.getElementById("lblPot").textContent = "Pot: " + state.table.pot;
+  renderHand();
+}
+function leaveTable(){
+  document.getElementById("tableCard").classList.add("hide");
+  document.getElementById("lobbyCard").classList.remove("hide");
+}
+function draw3(){
+  const suits = ["♠","♥","♦","♣"], ranks = [2,3,4,5,6,7,8,9,10,11,12,13,14], deck = [];
+  for(const s of suits) for(const r of ranks) deck.push({r,s});
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  return deck.slice(0,3);
+}
+function rName(r){return r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);}
+function evalHand(h){
+  const rs = h.map(c=>c.r).sort((a,b)=>a-b);
+  const flush = new Set(h.map(c=>c.s)).size===1;
+  const seq = (rs[1]===rs[0]+1 && rs[2]===rs[1]+1) || (rs[0]===2&&rs[1]===3&&rs[2]===14);
+  if(rs[0]===rs[2]) return "Trail";
+  if(flush && seq) return "Pure Sequence";
+  if(seq) return "Sequence";
+  if(flush) return "Color";
+  if(rs[0]===rs[1]||rs[1]===rs[2]) return "Pair";
+  return "High Card";
+}
+function dealRound(){
+  const u = me(); if(!u) return;
+  if(u.coins < state.table.boot) return toast("Coins kam hain");
+  u.coins -= state.table.boot;
+  state.table.pot += state.table.boot * 2;
+  state.table.hand = draw3(); state.table.seen = false; state.table.active = true;
+  save(); renderHdr(); renderHand();
+  document.getElementById("lblPot").textContent = "Pot: " + state.table.pot;
+  document.getElementById("status").textContent = "Fair Play deal complete";
+}
+function toggleSeen(){ if(state.table.active){ state.table.seen = !state.table.seen; renderHand(); } }
+function chaal(mult){
+  const u = me(); if(!u || !state.table.active) return;
+  const amt = state.table.boot * mult * (state.table.seen ? 2 : 1);
+  if(u.coins < amt) return toast("Coins kam hain");
+  u.coins -= amt; state.table.pot += amt;
+  save(); renderHdr();
+  document.getElementById("lblPot").textContent = "Pot: " + state.table.pot;
+  toast("Chaal: " + amt);
+}
+function showHand(){
+  const u = me(); if(!u || !state.table.active) return;
+  state.table.seen = true; renderHand();
+  if(Math.random() > 0.45){ u.coins += state.table.pot; toast("Jeet gaye! +" + state.table.pot); }
+  else toast("Round lost");
+  state.table.pot = 0; state.table.active = false;
+  save(); renderHdr();
+  document.getElementById("lblPot").textContent = "Pot: 0";
+}
+function packHand(){ state.table.active = false; renderHand(); toast("Packed"); }
+function renderHand(){
+  const box = document.getElementById("cardsBox");
+  if(!state.table.hand.length){ box.innerHTML=""; document.getElementById("rankBox").textContent=""; return; }
+  box.innerHTML = state.table.hand.map(c=>{
+    if(!state.table.seen) return `<div class="card3" style="background:#1d4ed8;color:#fff;justify-content:center;align-items:center">BLIND</div>`;
+    const red = c.s==="♥"||c.s==="♦";
+    return `<div class="card3 ${red?"red":""}"><div>${rName(c.r)}</div><div style="text-align:center;font-size:1.3rem">${c.s}</div><div style="align-self:flex-end">${rName(c.r)}</div></div>`;
+  }).join("");
+  document.getElementById("rankBox").textContent = state.table.seen ? "Hand: " + evalHand(state.table.hand) : "Blind";
+}
+function openWa(mode){
+  state.waMode = mode;
+  document.getElementById("waTitle").textContent = mode==="deposit" ? "Deposit (WhatsApp)" : "Withdraw (WhatsApp)";
+  document.getElementById("waModal").classList.remove("hide");
+}
+function closeWa(){ document.getElementById("waModal").classList.add("hide"); }
+function sendWa(){
+  const u = me(); if(!u) return;
+  const num = (state.cfg.waNumber || "").replace(/\D/g,"");
+  const amt = document.getElementById("waAmt").value;
+  const note = document.getElementById("waNote").value;
+  if(!num || !amt) return toast("Admin Panel mein WhatsApp number aur amount zaroori hai");
+  const txt = encodeURIComponent(`Royal Ace Lounge ${state.waMode.toUpperCase()}\nUser: ${u.username}\nEmail: ${u.email}\nAmount: ${amt}\nNote: ${note}`);
+  window.open(`https://wa.me/${num}?text=${txt}`, "_blank");
+  closeWa();
+}
+function shareRoom(){
+  const num = (state.cfg.waNumber || "").replace(/\D/g,"");
+  const txt = encodeURIComponent(`Royal Ace Lounge Room: ${state.table.room} | Boot: ${state.table.boot} ${state.cfg.inviteUrl||""}`);
+  window.open(num ? `https://wa.me/${num}?text=${txt}` : `https://wa.me/?text=${txt}`, "_blank");
+}
+
+document.getElementById("bootSelect").innerHTML = BOOTS.map(b=>`<option value="${b}">Boot ${b}</option>`).join("");
+renderHdr();
+</script>
+</body>
+</html>
