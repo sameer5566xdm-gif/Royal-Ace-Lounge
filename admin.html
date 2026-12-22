@@ -22,7 +22,7 @@
     table{width:100%;border-collapse:collapse;font-size:.9rem}
     th,td{padding:9px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
     .muted{color:var(--muted);font-size:.88rem}
-    .hide{display:none}
+    .hide{display:none !important}
     .toast{position:fixed;bottom:18px;right:18px;background:#102920;border:1px solid var(--gold);padding:12px 16px;border-radius:12px;z-index:99}
     a.game-link{color:var(--gold);text-decoration:none;font-weight:700;padding:6px 10px;border:1px solid rgba(242,201,107,.35);border-radius:10px}
   </style>
@@ -32,7 +32,7 @@
   <div class="brand">♠ Royal Ace Admin</div>
   <div class="row">
     <a class="game-link" href="./index.html">Game Site</a>
-    <button id="lockBtn" class="hide" onclick="lockAdmin()">Lock</button>
+    <button id="lockBtn" class="hide" type="button" onclick="lockAdmin()">Lock</button>
   </div>
 </header>
 
@@ -40,10 +40,11 @@
   <div id="loginCard" class="card">
     <h3 style="margin:0 0 10px">Admin Login</h3>
     <div class="grid">
-      <input id="aUser" placeholder="Username" />
-      <input id="aPass" type="password" placeholder="Password" />
-      <button class="gold" onclick="unlockAdmin()">Open Admin</button>
+      <input id="aUser" placeholder="Username" autocomplete="username" />
+      <input id="aPass" type="password" placeholder="Password" autocomplete="current-password" />
+      <button class="gold" type="button" onclick="unlockAdmin()">Open Admin</button>
     </div>
+    <div id="loginMsg" class="muted" style="margin-top:8px"></div>
   </div>
 
   <div id="dashCard" class="hide">
@@ -57,7 +58,7 @@
       <div class="grid">
         <input id="waNum" placeholder="WhatsApp Number (digits only)" />
         <input id="waLink" placeholder="Invite / App Link (optional)" />
-        <button class="gold" onclick="saveCfg()">Save</button>
+        <button class="gold" type="button" onclick="saveCfg()">Save</button>
       </div>
     </div>
 
@@ -65,7 +66,7 @@
       <h3 style="margin:0 0 10px">Users & Coins Control</h3>
       <div style="overflow:auto">
         <table>
-          <thead><tr><th>Username</th><th>Email</th><th>Coins</th><th>Password</th><th>Coins Action</th></tr></thead>
+          <thead><tr><th>Username</th><th>Mobile</th><th>OTP</th><th>Coins</th><th>Password</th><th>Coins Action</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -77,32 +78,53 @@
 
 <script>
 const ADMIN_CREDS = { user:"NNN39SM", pass:"KASAM@3211" };
-const DB_KEY = "ral_users_v1";
+const DB_KEY = "ral_users_v2";
 const CFG_KEY = "ral_cfg_v1";
+let toastTimer = null;
 
 function toast(m){
   const t = document.getElementById("toast");
   t.textContent = m; t.classList.remove("hide");
-  clearTimeout(window._t); window._t = setTimeout(()=>t.classList.add("hide"), 2500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.add("hide"), 2500);
 }
-function getUsers(){ return JSON.parse(localStorage.getItem(DB_KEY) || "[]"); }
-function setUsers(u){ localStorage.setItem(DB_KEY, JSON.stringify(u)); }
-function getCfg(){ return JSON.parse(localStorage.getItem(CFG_KEY) || '{"waNumber":"","inviteUrl":""}'); }
-
+function getUsers(){
+  try { return JSON.parse(localStorage.getItem(DB_KEY) || "[]"); } catch(e){ return []; }
+}
+function setUsers(u){
+  try { localStorage.setItem(DB_KEY, JSON.stringify(u)); } catch(e){}
+}
+function getCfg(){
+  try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{"waNumber":"","inviteUrl":""}'); }
+  catch(e){ return {waNumber:"",inviteUrl:""}; }
+}
+function isAdminUnlocked(){
+  try { return sessionStorage.getItem("ral_admin_ok") === "1"; }
+  catch(e){ return window.__ralAdminOk === true; }
+}
+function setAdminUnlocked(val){
+  window.__ralAdminOk = val;
+  try {
+    if(val) sessionStorage.setItem("ral_admin_ok","1");
+    else sessionStorage.removeItem("ral_admin_ok");
+  } catch(e){}
+}
 function unlockAdmin(){
   const u = document.getElementById("aUser").value.trim();
-  const p = document.getElementById("aPass").value;
-  if(u===ADMIN_CREDS.user && p===ADMIN_CREDS.pass){
-    sessionStorage.setItem("ral_admin_ok","1");
-    render(); toast("Admin unlocked");
-  } else toast("Invalid credentials");
+  const p = document.getElementById("aPass").value.trim();
+  const msg = document.getElementById("loginMsg");
+  if(u === ADMIN_CREDS.user && p === ADMIN_CREDS.pass){
+    setAdminUnlocked(true); msg.textContent = ""; render(); toast("Admin unlocked");
+  } else {
+    msg.textContent = "Galat Username ya Password."; toast("Invalid credentials");
+  }
 }
-function lockAdmin(){ sessionStorage.removeItem("ral_admin_ok"); render(); }
+function lockAdmin(){ setAdminUnlocked(false); render(); }
 function saveCfg(){
-  localStorage.setItem(CFG_KEY, JSON.stringify({
+  const cfg = {
     waNumber: document.getElementById("waNum").value.trim().replace(/\D/g,""),
     inviteUrl: document.getElementById("waLink").value.trim()
-  }));
+  };
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e){}
   toast("Saved");
 }
 function modCoins(id, d){
@@ -119,7 +141,7 @@ function savePw(id){
   u.password = val; setUsers(users); toast("Password updated");
 }
 function render(){
-  const ok = sessionStorage.getItem("ral_admin_ok") === "1";
+  const ok = isAdminUnlocked();
   document.getElementById("loginCard").classList.toggle("hide", ok);
   document.getElementById("dashCard").classList.toggle("hide", !ok);
   document.getElementById("lockBtn").classList.toggle("hide", !ok);
@@ -130,18 +152,19 @@ function render(){
   document.getElementById("waLink").value = cfg.inviteUrl || "";
   document.getElementById("sUsers").textContent = users.length;
   document.getElementById("sCoins").textContent = users.reduce((s,x)=>s+(x.coins||0),0);
-  document.getElementById("rows").innerHTML = users.map(u=>`
+  document.getElementById("rows").innerHTML = users.length ? users.map(u=>`
     <tr>
       <td>${u.username}</td>
-      <td>${u.email}</td>
+      <td>${u.phone || "-"}</td>
+      <td>${u.verified ? "Verified" : "Unverified"}</td>
       <td><b>${u.coins||0}</b></td>
-      <td><input id="pw_${u.id}" value="${u.password||""}" style="width:120px" /> <button onclick="savePw('${u.id}')">Save</button></td>
+      <td><input id="pw_${u.id}" value="${u.password||""}" style="width:120px" /> <button type="button" onclick="savePw('${u.id}')">Save</button></td>
       <td>
-        <button class="ok" onclick="modCoins('${u.id}',100)">+100</button>
-        <button class="bad" onclick="modCoins('${u.id}',-100)">-100</button>
+        <button class="ok" type="button" onclick="modCoins('${u.id}',100)">+100</button>
+        <button class="bad" type="button" onclick="modCoins('${u.id}',-100)">-100</button>
       </td>
     </tr>
-  `).join("");
+  `).join("") : `<tr><td colspan="6" class="muted">Abhi koi user register nahi hua.</td></tr>`;
 }
 render();
 </script>
